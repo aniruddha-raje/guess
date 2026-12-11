@@ -1,6 +1,6 @@
 # Guess
 
-A five-letter word game you can play as many times as you like. Find the hidden word in seven tries. After each guess the tiles turn cobalt (right letter, right spot), saffron (right letter, wrong spot) or slate (not in the word).
+A five-letter word game you can play as many times as you like. Find the hidden word in seven tries. After each guess the tiles turn jade green (right letter, right spot), saffron (right letter, wrong spot) or slate (not in the word).
 
 Play it at https://aniruddha-raje.github.io/guess/
 

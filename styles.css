@@ -1,11 +1,11 @@
 /* VOICE   occasion: a calm, crisp word game, played one round after another
    IDEA    a wall of glazed ceramic tiles; each letter is pressed in, then fired a colour
    PICTURE the 5 by 7 tile board itself, under a hand-painted cobalt tile frieze
-   COLOUR  white glaze ground, cobalt #1f45b0 (right spot), saffron #f2ad3a (wrong spot), slate #7b8398 (absent)
+   COLOUR  navy glaze ground (white in light), jade #128a5f (right spot), saffron #f2ad3a (wrong spot), slate #7b8398 (absent), cobalt #1f45b0 for the frame and buttons
    TYPE    Fraunces 700 for the name, Outfit 700 for tiles, keys and text
    LAYOUT  one screen: header, board filling the middle, keyboard at the bottom; the same stack on phones */
 
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1026);--ink:light-dark(#0f1a3d,#eef1fb);--muted:light-dark(#56607e,#a3abc6);--line:light-dark(#d6dbe8,#283055);--line2:light-dark(#8890aa,#5d6690);--tile:light-dark(#ffffff,#0f1531);--cobalt:light-dark(#1f45b0,#3d68e0);--saffron:light-dark(#f2ad3a,#f0a83a);--slate:light-dark(#7b8398,#3a425f);--slate-ink:light-dark(#ffffff,#d6dbea);--key:light-dark(#e4e8f3,#262d4d);--panel:light-dark(#ffffff,#121a3a);--glaze:light-dark(#e9eefb,#16204a)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1026);--ink:light-dark(#0f1a3d,#eef1fb);--muted:light-dark(#56607e,#a3abc6);--line:light-dark(#d6dbe8,#283055);--line2:light-dark(#8890aa,#5d6690);--tile:light-dark(#ffffff,#0f1531);--cobalt:light-dark(#1f45b0,#3d68e0);--jade:light-dark(#128a5f,#1a9a6b);--saffron:light-dark(#f2ad3a,#f0a83a);--slate:light-dark(#7b8398,#3a425f);--slate-ink:light-dark(#ffffff,#d6dbea);--key:light-dark(#e4e8f3,#262d4d);--panel:light-dark(#ffffff,#121a3a);--glaze:light-dark(#e9eefb,#16204a)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 :root[data-scheme=light]{color-scheme:light}
@@ -35,7 +35,7 @@ h1{margin:0;font:700 30px/1.05 Fraunces,Georgia,serif;letter-spacing:-.02em}
 .row{grid-auto-rows:var(--s)}
 .tile{display:grid;place-items:center;aspect-ratio:1;border:2px solid var(--line);border-radius:calc(var(--s) * .16);background-color:var(--tile);color:var(--ink);font:700 calc(var(--s) * .5)/1 Outfit,system-ui,sans-serif;text-transform:uppercase;user-select:none}
 .tile.filled{border-color:var(--line2)}
-.tile.correct{--fill:var(--cobalt);--fg:#fff}
+.tile.correct{--fill:var(--jade);--fg:#fff}
 .tile.present{--fill:var(--saffron);--fg:#2b1a00}
 .tile.absent{--fill:var(--slate);--fg:var(--slate-ink)}
 .tile.correct,.tile.present,.tile.absent{background-color:var(--fill);border-color:var(--fill);color:var(--fg);background-image:linear-gradient(150deg,rgb(255 255 255/.3),rgb(255 255 255/0) 42%);box-shadow:inset 0 -3px 0 rgb(0 0 0/.14)}
@@ -59,7 +59,7 @@ h1{margin:0;font:700 30px/1.05 Fraunces,Georgia,serif;letter-spacing:-.02em}
 .key{flex:1;height:56px;padding:0;border:0;border-radius:8px;background:var(--key);font-weight:700;font-size:19px;text-transform:uppercase;cursor:pointer;display:grid;place-items:center;touch-action:manipulation;transition:background-color .2s}
 .key.wide{flex:1.55;font-size:14px;text-transform:none}
 .key:active{transform:translateY(1px)}
-.key.correct{background:var(--cobalt);color:#fff}
+.key.correct{background:var(--jade);color:#fff}
 .key.present{background:var(--saffron);color:#2b1a00}
 .key.absent{background:light-dark(#7b8398,#10162e);color:light-dark(#ffffff,#69728f)}
 @media (max-height:660px){.key{height:46px}.keyboard{gap:6px}}

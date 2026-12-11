@@ -7,7 +7,7 @@ const PRAISE = ['Unreal!', 'Brilliant', 'Superb', 'Great', 'Nicely done', 'Solid
 const RANK = { absent: 1, present: 2, correct: 3 };
 const SAY = { correct: 'right spot', present: 'wrong spot', absent: 'not in word' };
 const ORD = ['1st', '2nd', '3rd', '4th', '5th'];
-const EMOJI = { correct: '🟦', present: '🟧', absent: '⬜' };
+const EMOJI = { correct: '🟩', present: '🟧', absent: '⬜' };
 const THEMES = ['auto', 'light', 'dark'];
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = s => document.querySelector(s);

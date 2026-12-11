@@ -1,4 +1,4 @@
-# Guess daily answers: common five-letter words, hand-picked.
+# Guess answers: common five-letter words, hand-picked.
 # One or more words per line; anything after # is ignored.
 # After editing, run: python3 scripts/build_words.py
 

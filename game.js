@@ -3,12 +3,12 @@ const WORDS = window.GUESS_WORDS || { answers: ['crane'], guesses: [] };
 const ANSWERS = WORDS.answers;
 const ACCEPT = new Set([...ANSWERS, ...WORDS.guesses]);
 const ROWS = 7, COLS = 5, STEP = 260, FLIP = 500;
-const EPOCH = Date.UTC(2026, 11, 11); // the first daily word was 11 December 2026
 const PRAISE = ['Unreal!', 'Brilliant', 'Superb', 'Great', 'Nicely done', 'Solid', 'Close one!'];
 const RANK = { absent: 1, present: 2, correct: 3 };
 const SAY = { correct: 'right spot', present: 'wrong spot', absent: 'not in word' };
 const ORD = ['1st', '2nd', '3rd', '4th', '5th'];
 const EMOJI = { correct: '🟦', present: '🟧', absent: '⬜' };
+const THEMES = ['auto', 'light', 'dark'];
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = s => document.querySelector(s);
 
@@ -20,24 +20,16 @@ function cleanStats(s) {
   return {
     played: n(s?.played), wins: n(s?.wins), streak: n(s?.streak), best: n(s?.best),
     dist: Array.from({ length: ROWS }, (_, i) => n(s?.dist?.[i])),
-    lastWon: Number.isFinite(s?.lastWon) ? s.lastWon : null,
   };
 }
 
-const settings = { hard: false, theme: 'auto', ...load('settings', {}) };
-if (!['auto', 'light', 'dark'].includes(settings.theme)) settings.theme = 'auto';
+const settings = { hard: !!load('settings', {}).hard };
+let theme = load('theme', 'dark'); // Dark unless the player has picked something else
+if (!THEMES.includes(theme)) theme = 'dark';
 let stats = cleanStats(load('stats', {}));
-let game, current = '', busy = false, ticker = 0;
+let game, current = '', busy = false, pendingStats = 0;
 
 // ---------- rules ----------
-function today() {
-  const d = new Date();
-  return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / 864e5) + 1;
-}
-function answerFor(n) {
-  const len = ANSWERS.length;
-  return ANSWERS[(((n - 1) % len) + len) % len];
-}
 // Two passes so repeated letters are scored fairly: exact matches first, then leftovers left to right.
 function score(guess, answer) {
   const res = Array(COLS).fill('absent'), left = {};
@@ -63,28 +55,34 @@ function hardProblem(word) {
 }
 const statusOf = g => (g.guesses.includes(g.answer) ? 'won' : g.guesses.length >= ROWS ? 'lost' : 'playing');
 
-function dailyGame() {
-  const n = today(), answer = answerFor(n), saved = load('daily', null);
-  const guesses = saved && saved.puzzle === n && saved.answer === answer && Array.isArray(saved.guesses)
-    ? saved.guesses.filter(g => typeof g === 'string' && /^[a-z]{5}$/.test(g)).slice(0, ROWS) : [];
-  // A game already lost stays lost, even one lost under an older, shorter limit.
-  const status = guesses.length && saved.status === 'lost' ? 'lost' : 'playing';
-  return { puzzle: n, answer, guesses, status, hard: guesses.length ? !!saved.hard : settings.hard };
+// Each player walks the shuffled answer list from a random starting point,
+// so no word repeats until every answer has been played.
+function newGame() {
+  let i = load('next', null);
+  if (!Number.isInteger(i) || i < 0) i = Math.floor(Math.random() * ANSWERS.length);
+  save('next', i + 1);
+  return { answer: ANSWERS[i % ANSWERS.length], guesses: [], status: 'playing', hard: settings.hard };
 }
-const persist = () => save('daily', game);
+function savedGame() {
+  const s = load('game', null) ?? load('daily', null); // 'daily' held the game in the one-word-a-day version
+  if (!s || !ANSWERS.includes(s.answer) || !Array.isArray(s.guesses)) return null;
+  const guesses = s.guesses.filter(g => typeof g === 'string' && /^[a-z]{5}$/.test(g)).slice(0, ROWS);
+  // A game already lost stays lost, even one lost under an older, shorter limit.
+  const status = guesses.length && s.status === 'lost' ? 'lost' : 'playing';
+  return { answer: s.answer, guesses, status, hard: guesses.length ? !!s.hard : settings.hard };
+}
+const persist = () => save('game', game);
 
 function record(won, n) {
   stats.played++;
   if (won) {
     stats.wins++;
     stats.dist[n - 1]++;
-    stats.streak = stats.lastWon === game.puzzle - 1 ? stats.streak + 1 : 1;
+    stats.streak++;
     stats.best = Math.max(stats.best, stats.streak);
-    stats.lastWon = game.puzzle;
   } else stats.streak = 0;
   save('stats', stats);
 }
-const currentStreak = () => (stats.lastWon !== null && stats.lastWon >= today() - 1 ? stats.streak : 0);
 
 // ---------- board and keyboard ----------
 const boardEl = $('#board'), keysEl = $('#keyboard'), toastsEl = $('#toasts');
@@ -100,6 +98,7 @@ keysEl.innerHTML = ['qwertyuiop', 'asdfghjkl', '>zxcvbnm<'].map((line, i) => `<d
     : k === '<' ? `<button class="key wide" data-k="back" aria-label="Delete letter">${BACK}</button>`
     : `<button class="key" data-k="${k}">${k}</button>`).join('')}</div>`).join('');
 const keyEls = [...keysEl.querySelectorAll('[data-k]')].filter(b => b.dataset.k.length === 1);
+const enterKey = keysEl.querySelector('[data-k="enter"]');
 
 for (const m of document.querySelectorAll('.mini')) {
   m.innerHTML = [...m.dataset.word].map((ch, i) =>
@@ -130,6 +129,10 @@ function paintKeys() {
     score(g, game.answer).forEach((s, i) => { if (!best[g[i]] || RANK[s] > RANK[best[g[i]]]) best[g[i]] = s; });
   }
   for (const b of keyEls) b.className = 'key' + (best[b.dataset.k] ? ' ' + best[b.dataset.k] : '');
+  // Once a game is over, Enter becomes Next and starts a new word.
+  const over = game.status !== 'playing';
+  enterKey.textContent = over ? 'Next' : 'Enter';
+  enterKey.setAttribute('aria-label', over ? 'Next word' : 'Enter');
 }
 
 function toast(msg, ms = 1500) {
@@ -150,7 +153,8 @@ function reject(msg) {
 
 // ---------- play ----------
 function press(k) {
-  if (busy || game.status !== 'playing') return;
+  if (busy) return;
+  if (game.status !== 'playing') { if (k === 'enter') nextGame(); return; }
   if (k === 'enter') return submit();
   const row = rows[game.guesses.length];
   if (k === 'back') {
@@ -181,8 +185,8 @@ function submit() {
   reveal(r, () => {
     paintKeys();
     $('#sr').textContent = labelRow(r);
-    if (game.status === 'won') { toast(PRAISE[r], 2000); hop(r); setTimeout(openStats, 2100); }
-    else if (game.status === 'lost') { toast(game.answer.toUpperCase(), 0); setTimeout(openStats, 2100); }
+    if (game.status === 'won') { toast(PRAISE[r], 2000); hop(r); pendingStats = setTimeout(openStats, 2100); }
+    else if (game.status === 'lost') { toast(game.answer.toUpperCase(), 0); pendingStats = setTimeout(openStats, 2100); }
   });
 }
 
@@ -207,24 +211,25 @@ function hop(r) {
 }
 
 function start(g) {
+  clearTimeout(pendingStats);
   game = g;
   if (game.status !== 'lost') game.status = statusOf(game);
   current = '';
   busy = false;
   toastsEl.textContent = '';
   paint();
+  persist();
   if (game.status === 'lost') toast(game.answer.toUpperCase(), 0);
 }
-function rollover() {
-  if (busy || today() === game.puzzle) return;
-  start(dailyGame());
-  if (statsDlg.open) renderStats();
+function nextGame() {
+  document.querySelector('dialog[open]')?.close();
+  start(newGame());
 }
 
 // ---------- statistics and sharing ----------
 function renderStats() {
   const pct = stats.played ? Math.round((100 * stats.wins) / stats.played) : 0;
-  $('#figs').innerHTML = [[stats.played, 'Played'], [pct, 'Win %'], [currentStreak(), 'Current streak'], [stats.best, 'Best streak']]
+  $('#figs').innerHTML = [[stats.played, 'Played'], [pct, 'Win %'], [stats.streak, 'Current streak'], [stats.best, 'Best streak']]
     .map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   const max = Math.max(1, ...stats.dist);
   const mine = game.status === 'won' ? game.guesses.length : 0;
@@ -232,27 +237,14 @@ function renderStats() {
     mine === i + 1 ? ' hl' : ''}" style="width:${Math.max(8, Math.round((100 * v) / max))}%">${v}</div></div></div>`).join('');
   const done = game.status !== 'playing', word = game.answer.toUpperCase(), n = game.guesses.length;
   $('#after').innerHTML = !done ? '' : `<p class="result">${
-    game.status === 'won' ? `You solved today's word in ${n}/${ROWS}.` : `The word was <b>${word}</b>.`}</p>
-    <div class="next"><span>Next word in</span><b id="countdown"></b></div>
-    <div class="actions"><button class="btn" data-act="share">Share result</button></div>
+    game.status === 'won' ? `You found <b>${word}</b> in ${n}/${ROWS}.` : `The word was <b>${word}</b>.`}</p>
+    <div class="actions"><button class="btn" data-act="next">Next word</button><button class="btn ghost" data-act="share">Share result</button></div>
     <textarea class="share-text" id="share-text" readonly hidden aria-label="Your result, ready to copy"></textarea>`;
-  tick();
-}
-function tick() {
-  const el = $('#countdown');
-  if (el) {
-    const now = new Date(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-    const s = Math.max(0, Math.floor((next - now) / 1000));
-    el.textContent = [s / 3600, (s % 3600) / 60, s % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':');
-  }
-  rollover();
 }
 function openStats() {
   if (document.querySelector('dialog[open]')) return;
   renderStats();
   statsDlg.showModal();
-  clearInterval(ticker);
-  ticker = setInterval(tick, 1000);
 }
 function shareText() {
   const grid = game.guesses.map(g => score(g, game.answer).map(s => EMOJI[s]).join('')).join('\n');
@@ -276,7 +268,7 @@ function syncSettings() {
   const locked = game.status === 'playing' && game.guesses.length > 0;
   hardEl.checked = locked ? game.hard : settings.hard;
   hardEl.disabled = locked;
-  $(`input[name=theme][value=${settings.theme}]`).checked = true;
+  $(`input[name=theme][value=${theme}]`).checked = true;
   $('#hard-note').textContent = locked
     ? 'You can change this before the first guess of a game.'
     : "Letters you've found must be used in every later guess.";
@@ -288,11 +280,11 @@ hardEl.addEventListener('change', () => {
 });
 // Auto leaves the colours to the device or app; Light and Dark override it.
 function applyTheme() {
-  if (settings.theme === 'auto') delete document.documentElement.dataset.scheme;
-  else document.documentElement.dataset.scheme = settings.theme;
+  if (theme === 'auto') delete document.documentElement.dataset.scheme;
+  else document.documentElement.dataset.scheme = theme;
 }
 for (const r of document.querySelectorAll('input[name=theme]')) {
-  r.addEventListener('change', () => { settings.theme = r.value; save('settings', settings); applyTheme(); });
+  r.addEventListener('change', () => { theme = r.value; save('theme', theme); applyTheme(); });
 }
 applyTheme();
 const resetBtn = $('#btn-reset');
@@ -319,11 +311,11 @@ for (const d of document.querySelectorAll('dialog')) {
   d.addEventListener('click', e => { if (e.target === d) d.close(); });
   d.addEventListener('close', () => document.activeElement?.blur());
 }
-statsDlg.addEventListener('close', () => clearInterval(ticker));
 
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-act="share"]');
+  const b = e.target.closest('[data-act]');
   if (!b) return;
+  if (b.dataset.act === 'next') return nextGame();
   const text = shareText();
   if (await copy(text)) {
     b.textContent = 'Copied';
@@ -346,19 +338,17 @@ document.addEventListener('keydown', e => {
   const k = e.key === 'Enter' ? 'enter' : e.key === 'Backspace' ? 'back' : e.key.toLowerCase();
   if (k === 'enter' || k === 'back' || /^[a-z]$/.test(k)) { e.preventDefault(); press(k); }
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) rollover(); });
-window.addEventListener('focus', rollover);
 
 // ---------- boot ----------
 window.claude?.hot?.snapshot?.(() => ({ game, current }));
 function boot(data) {
-  start(dailyGame());
-  if (data?.game?.puzzle === game.puzzle && typeof data.current === 'string' && game.status === 'playing') {
+  start(savedGame() ?? newGame());
+  if (data?.game?.answer === game.answer && typeof data.current === 'string' && game.status === 'playing') {
     current = data.current.replace(/[^a-z]/g, '').slice(0, COLS);
     paint();
   }
   if (!load('seen', false)) { save('seen', true); helpDlg.showModal(); }
-  else if (game.status !== 'playing') setTimeout(openStats, 400);
+  else if (game.status !== 'playing') pendingStats = setTimeout(openStats, 400);
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 }

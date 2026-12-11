@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guess</title>
+<meta name="claude:search" content="Guess is a daily five-letter word puzzle: guess the hidden word in seven tries. Each guess glazes its tiles cobalt for a right letter in the right spot, saffron for a right letter in the wrong spot and slate for a letter not in the word. It has an on-screen keyboard, hard mode, streak statistics and a shareable result grid, drawn as glazed ceramic tiles. A word-guessing game like Wordle or Lingo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Outfit:wght@500;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script>try{const t=JSON.parse(localStorage.getItem('quintet.settings'))?.theme;if(t==='light'||t==='dark')document.documentElement.dataset.scheme=t}catch{}</script>
+</head>
+<body>
+<header class="top">
+  <button class="icon" id="btn-help" aria-label="How to play">
+    <svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><path d="M12 17.3h.01"/></svg>
+  </button>
+  <div class="brand">
+    <span class="mark" aria-hidden="true">G</span>
+    <h1>Guess</h1>
+  </div>
+  <div class="tools">
+    <button class="icon" id="btn-stats" aria-label="Statistics">
+      <svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 20v-8M12 20V4M19 20v-7"/></svg>
+    </button>
+    <button class="icon" id="btn-settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+    </button>
+  </div>
+</header>
+<div class="frieze" aria-hidden="true"></div>
+
+<main class="stage">
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <div class="board" id="board" aria-label="Your guesses"></div>
+</main>
+<div class="sr" id="sr" aria-live="polite"></div>
+<div class="keyboard" id="keyboard" aria-label="Keyboard"></div>
+
+<dialog id="dlg-help" aria-labelledby="help-title">
+  <div class="frieze"></div>
+  <form method="dialog" class="close-form"><button class="icon close" aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+  <div class="dlg-body">
+    <h2 id="help-title" tabindex="-1" autofocus>How to play</h2>
+    <p>Find the hidden five-letter word in seven guesses. Each guess must be a real word. When you press Enter, the tiles are glazed to show how close you were.</p>
+    <div class="example">
+      <div class="mini" data-word="tiger" data-at="0" data-state="correct"></div>
+      <p><b>T</b> is in the word and in the right spot.</p>
+      <div class="mini" data-word="brave" data-at="2" data-state="present"></div>
+      <p><b>A</b> is in the word but in a different spot.</p>
+      <div class="mini" data-word="mouse" data-at="3" data-state="absent"></div>
+      <p><b>S</b> is not in the word at all.</p>
+    </div>
+    <p>Letters can repeat. If you guess a letter twice but it appears once, only one tile lights up. A new word arrives every day at midnight, your time.</p>
+    <form method="dialog"><button class="btn">Start playing</button></form>
+  </div>
+</dialog>
+
+<dialog id="dlg-stats" aria-labelledby="stats-title">
+  <div class="frieze"></div>
+  <form method="dialog" class="close-form"><button class="icon close" aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+  <div class="dlg-body">
+    <h2 id="stats-title" tabindex="-1" autofocus>Statistics</h2>
+    <div class="figs" id="figs"></div>
+    <h3>Guess distribution</h3>
+    <div class="dist" id="dist"></div>
+    <div class="after" id="after"></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-settings" aria-labelledby="settings-title">
+  <div class="frieze"></div>
+  <form method="dialog" class="close-form"><button class="icon close" aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+  <div class="dlg-body">
+    <h2 id="settings-title" tabindex="-1" autofocus>Settings</h2>
+    <div class="setting">
+      <label class="info" for="opt-hard"><b>Hard mode</b><span id="hard-note">Letters you've found must be used in every later guess.</span></label>
+      <input type="checkbox" role="switch" id="opt-hard">
+    </div>
+    <div class="setting stack">
+      <div class="info"><b id="theme-label">Theme</b><span>Auto matches your device or app.</span></div>
+      <div class="seg" role="radiogroup" aria-labelledby="theme-label">
+        <label><input type="radio" name="theme" value="auto"><span>Auto</span></label>
+        <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+      </div>
+    </div>
+    <div class="setting">
+      <label class="info" for="btn-reset"><b>Statistics</b><span>Clear games played, streaks and the guess distribution.</span></label>
+      <button class="btn ghost small" id="btn-reset">Reset</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="words.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

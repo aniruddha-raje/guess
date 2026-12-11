@@ -1,0 +1,7 @@
+# Extra words accepted as guesses that the system dictionary lacks
+# (inflections and newer words). They are never daily answers.
+
+added ended asked acted aimed owned aired erred inked oiled armed older fewer
+boxed boxes fixed mixed taxed taxes waxed doing going dying lying tying eying
+emoji latte nacho sushi ramen pesto tacos queso texts memes blogs bling
+nerdy geeky comfy techy dorky hyped zoned
